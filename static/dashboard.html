@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bull Machines — Order Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; font-family: 'Segoe UI', sans-serif; margin: 0; }
+      .print-header { display: flex !important; }
+      @page { margin: 20mm 15mm; size: A4 landscape; }
+      .print-header {
+        background: #1a1a1a !important; color: white !important;
+        padding: 16px 24px !important; border-radius: 8px; margin-bottom: 20px;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .print-header h1 { color: white !important; font-size: 22px; margin: 0; }
+      .print-header p  { color: #aaa !important; font-size: 12px; margin: 2px 0 0; }
+      .print-header .print-meta { color: #ccc !important; font-size: 11px; }
+      table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+      thead tr { background: #1a1a1a !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      thead th { padding: 8px 10px !important; text-align: left; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; font-size: 9px; }
+      tbody tr { border-bottom: 1px solid #e5e7eb; }
+      tbody tr:nth-child(even) { background: #f9fafb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tbody td { padding: 7px 10px !important; vertical-align: top; }
+      .badge-Order, .badge-Approved   { background: #d1fae5 !important; color: #065f46 !important; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-Enquiry, .badge-Pending  { background: #dbeafe !important; color: #1e40af !important; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-Other, .badge-Rejected   { background: #f3f4f6 !important; color: #374151 !important; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-footer { display: block !important; text-align: center; font-size: 9px; color: #9ca3af; margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 8px; }
+      a { color: inherit !important; text-decoration: none !important; }
+    }
+    .print-header { display: none; }
+    .print-footer { display: none; }
+    .badge-Order, .badge-Approved   { background:#d1fae5; color:#065f46; }
+    .badge-Enquiry, .badge-Pending  { background:#dbeafe; color:#1e40af; }
+    .badge-Other, .badge-Rejected   { background:#f3f4f6; color:#374151; }
+    .role-tab { transition: all 0.15s; }
+    .role-tab.active { background: #1a1a1a; color: white; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  <!-- Login screen -->
+  <div id="login-screen" class="no-print min-h-screen flex items-center justify-center bg-gray-100">
+    <div class="bg-white rounded-2xl shadow-xl p-10 w-full max-w-md">
+      <div class="flex flex-col items-center mb-8">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="32" fill="#1a1a1a"/>
+          <ellipse cx="32" cy="36" rx="14" ry="12" fill="#c0392b"/>
+          <path d="M18 28 Q10 18 14 12 Q18 20 22 26" fill="#c0392b"/>
+          <path d="M46 28 Q54 18 50 12 Q46 20 42 26" fill="#c0392b"/>
+          <circle cx="26" cy="32" r="2.5" fill="white"/>
+          <circle cx="38" cy="32" r="2.5" fill="white"/>
+          <circle cx="27" cy="32" r="1" fill="#1a1a1a"/>
+          <circle cx="39" cy="32" r="1" fill="#1a1a1a"/>
+          <ellipse cx="32" cy="41" rx="6" ry="4" fill="#a93226"/>
+          <circle cx="29.5" cy="41" r="1.5" fill="#7b241c"/>
+          <circle cx="34.5" cy="41" r="1.5" fill="#7b241c"/>
+        </svg>
+        <h1 class="text-2xl font-bold text-gray-800 mt-3">Bull Machines</h1>
+        <p class="text-sm text-gray-500">Order Tracking System</p>
+      </div>
+      <p class="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-3 text-center">Select your team to continue</p>
+      <div class="space-y-3">
+        <button onclick="login('sales')" class="w-full flex items-center gap-3 border rounded-lg px-4 py-3 hover:bg-gray-50 transition-colors text-left">
+          <span class="w-9 h-9 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold">S</span>
+          <div>
+            <p class="font-semibold text-gray-800">Sales Admin</p>
+            <p class="text-xs text-gray-500">Email intake &amp; order tickets</p>
+          </div>
+        </button>
+        <button onclick="login('finance')" class="w-full flex items-center gap-3 border rounded-lg px-4 py-3 hover:bg-gray-50 transition-colors text-left">
+          <span class="w-9 h-9 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">F</span>
+          <div>
+            <p class="font-semibold text-gray-800">Finance</p>
+            <p class="text-xs text-gray-500">Budget &amp; cost approval</p>
+          </div>
+        </button>
+        <button onclick="login('legal')" class="w-full flex items-center gap-3 border rounded-lg px-4 py-3 hover:bg-gray-50 transition-colors text-left">
+          <span class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">L</span>
+          <div>
+            <p class="font-semibold text-gray-800">Legal</p>
+            <p class="text-xs text-gray-500">Contract &amp; compliance review</p>
+          </div>
+        </button>
+        <button onclick="login('management')" class="w-full flex items-center gap-3 border rounded-lg px-4 py-3 hover:bg-gray-50 transition-colors text-left">
+          <span class="w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold">M</span>
+          <div>
+            <p class="font-semibold text-gray-800">Management</p>
+            <p class="text-xs text-gray-500">Final sign-off &amp; oversight</p>
+          </div>
+        </button>
+        <button onclick="login('md')" class="w-full flex items-center gap-3 border-2 border-gray-800 rounded-lg px-4 py-3 hover:bg-gray-50 transition-colors text-left">
+          <span class="w-9 h-9 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold">MD</span>
+          <div>
+            <p class="font-semibold text-gray-800">Managing Director</p>
+            <p class="text-xs text-gray-500">Full oversight of entire flow</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-content" class="hidden">
+
+  <!-- Print-only header -->
+  <div class="print-header hidden p-6 border-b mb-4 flex items-center gap-4">
+    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="32" fill="#1a1a1a"/>
+      <ellipse cx="32" cy="36" rx="14" ry="12" fill="#c0392b"/>
+      <path d="M18 28 Q10 18 14 12 Q18 20 22 26" fill="#c0392b"/>
+      <path d="M46 28 Q54 18 50 12 Q46 20 42 26" fill="#c0392b"/>
+      <circle cx="26" cy="32" r="2.5" fill="white"/>
+      <circle cx="38" cy="32" r="2.5" fill="white"/>
+      <circle cx="27" cy="32" r="1" fill="#1a1a1a"/>
+      <circle cx="39" cy="32" r="1" fill="#1a1a1a"/>
+      <ellipse cx="32" cy="41" rx="6" ry="4" fill="#a93226"/>
+      <circle cx="29.5" cy="41" r="1.5" fill="#7b241c"/>
+      <circle cx="34.5" cy="41" r="1.5" fill="#7b241c"/>
+    </svg>
+    <div>
+      <h1 class="text-2xl font-bold">Bull Machines</h1>
+      <p class="text-sm">Order Tracking System</p>
+    </div>
+    <div class="ml-auto text-right print-meta">
+      <p id="print-date"></p>
+      <p id="print-count"></p>
+    </div>
+  </div>
+
+  <!-- Screen header -->
+  <div class="no-print bg-white border-b shadow-sm px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="32" fill="#1a1a1a"/>
+        <ellipse cx="32" cy="36" rx="14" ry="12" fill="#c0392b"/>
+        <path d="M18 28 Q10 18 14 12 Q18 20 22 26" fill="#c0392b"/>
+        <path d="M46 28 Q54 18 50 12 Q46 20 42 26" fill="#c0392b"/>
+        <circle cx="26" cy="32" r="2.5" fill="white"/>
+        <circle cx="38" cy="32" r="2.5" fill="white"/>
+        <circle cx="27" cy="32" r="1" fill="#1a1a1a"/>
+        <circle cx="39" cy="32" r="1" fill="#1a1a1a"/>
+        <ellipse cx="32" cy="41" rx="6" ry="4" fill="#a93226"/>
+        <circle cx="29.5" cy="41" r="1.5" fill="#7b241c"/>
+        <circle cx="34.5" cy="41" r="1.5" fill="#7b241c"/>
+      </svg>
+      <div>
+        <h1 class="text-xl font-bold text-gray-800">Bull Machines</h1>
+        <p class="text-sm text-gray-500">Order Tracking System</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="logged-in-badge" class="text-xs px-3 py-1.5 rounded-full bg-gray-800 text-white font-medium"></span>
+      <button onclick="logout()" class="text-xs text-gray-500 hover:text-gray-800 underline">Logout</button>
+      <span id="auth-badge" class="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-500"></span>
+      <span id="last-updated" class="text-xs text-gray-400"></span>
+      <button onclick="window.print()"
+        class="bg-gray-800 text-white text-sm px-4 py-2 rounded hover:bg-gray-700">
+        Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-6 py-6">
+
+    <!-- ============ SALES ADMIN PANEL ============ -->
+    <div id="panel-sales" class="tab-panel active">
+      <!-- Stats row -->
+      <div class="no-print grid grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Total Emails</p>
+          <p class="text-3xl font-bold text-gray-800" id="stat-total">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Orders</p>
+          <p class="text-3xl font-bold text-green-600" id="stat-orders">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Enquiries</p>
+          <p class="text-3xl font-bold text-blue-600" id="stat-enquiries">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Other</p>
+          <p class="text-3xl font-bold text-gray-500" id="stat-other">—</p>
+        </div>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-3">Order Tickets</h2>
+      <div class="bg-white rounded-lg border overflow-hidden shadow-sm mb-8">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b text-left text-xs text-gray-500 uppercase tracking-wide">
+              <th class="px-4 py-3">Reference</th>
+              <th class="px-4 py-3">Vendor</th>
+              <th class="px-4 py-3">Product</th>
+              <th class="px-4 py-3">Qty</th>
+              <th class="px-4 py-3">Price</th>
+              <th class="px-4 py-3">Delivery</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Auto-Reply</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table-body">
+            <tr><td colspan="8" class="text-center py-12 text-gray-400">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Filters -->
+      <div class="no-print flex gap-2 mb-4">
+        <button onclick="setFilter(null)"    id="btn-all"     class="filter-btn active-btn px-4 py-1.5 rounded-full text-sm border font-medium">All</button>
+        <button onclick="setFilter('Order')"   id="btn-Order"   class="filter-btn px-4 py-1.5 rounded-full text-sm border font-medium">Orders</button>
+        <button onclick="setFilter('Enquiry')" id="btn-Enquiry" class="filter-btn px-4 py-1.5 rounded-full text-sm border font-medium">Enquiries</button>
+        <button onclick="setFilter('Other')"   id="btn-Other"   class="filter-btn px-4 py-1.5 rounded-full text-sm border font-medium">Other</button>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-3">Incoming Emails</h2>
+      <div class="bg-white rounded-lg border overflow-hidden shadow-sm">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b text-left text-xs text-gray-500 uppercase tracking-wide">
+              <th class="px-4 py-3 w-8">#</th>
+              <th class="px-4 py-3">Date &amp; Time</th>
+              <th class="px-4 py-3">Sender</th>
+              <th class="px-4 py-3">Subject</th>
+              <th class="px-4 py-3 w-24">Type</th>
+              <th class="px-4 py-3">Reason</th>
+            </tr>
+          </thead>
+          <tbody id="email-table-body">
+            <tr><td colspan="6" class="text-center py-12 text-gray-400">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="no-print text-xs text-gray-400 mt-3 text-right">Auto-refreshes every 60 seconds</p>
+    </div>
+
+    <!-- ============ FINANCE PANEL ============ -->
+    <div id="panel-finance" class="tab-panel">
+      <h2 class="text-lg font-bold text-gray-800 mb-1">Finance Review Queue</h2>
+      <p class="text-sm text-gray-500 mb-4">Review budget and cost approval for incoming orders.</p>
+      <div id="approval-finance" class="space-y-3"></div>
+    </div>
+
+    <!-- ============ LEGAL PANEL ============ -->
+    <div id="panel-legal" class="tab-panel">
+      <h2 class="text-lg font-bold text-gray-800 mb-1">Legal Review Queue</h2>
+      <p class="text-sm text-gray-500 mb-4">Review contract terms and compliance for incoming orders.</p>
+      <div id="approval-legal" class="space-y-3"></div>
+    </div>
+
+    <!-- ============ MANAGEMENT PANEL ============ -->
+    <div id="panel-management" class="tab-panel">
+      <div class="grid grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Total Orders</p>
+          <p class="text-3xl font-bold text-gray-800" id="mgmt-total">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Fully Approved</p>
+          <p class="text-3xl font-bold text-green-600" id="mgmt-approved">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Pending</p>
+          <p class="text-3xl font-bold text-blue-600" id="mgmt-pending">—</p>
+        </div>
+        <div class="bg-white rounded-lg border p-4">
+          <p class="text-xs text-gray-500 uppercase tracking-wide">Rejected</p>
+          <p class="text-3xl font-bold text-red-500" id="mgmt-rejected">—</p>
+        </div>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-1">Final Sign-off Queue</h2>
+      <p class="text-sm text-gray-500 mb-4">Give final management approval once Finance and Legal have reviewed.</p>
+      <div id="approval-management" class="space-y-3"></div>
+    </div>
+
+    <!-- ============ MD PANEL (full oversight) ============ -->
+    <div id="panel-md" class="tab-panel">
+
+      <!-- Executive header -->
+      <div class="rounded-2xl mb-6 p-6 text-white relative overflow-hidden" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 60%, #3d2418 100%);">
+        <div class="absolute -right-8 -top-8 w-40 h-40 rounded-full opacity-10" style="background: radial-gradient(circle, #f59e0b, transparent 70%);"></div>
+        <div class="relative flex items-center justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Executive Overview</p>
+            <h2 class="text-2xl font-bold mt-1">Order-to-Delivery Pipeline</h2>
+            <p class="text-sm text-gray-400 mt-1" id="md-summary-line">Loading pipeline summary…</p>
+          </div>
+          <div class="text-right">
+            <p class="text-4xl font-bold text-amber-400" id="md-pipeline-value">—</p>
+            <p class="text-xs text-gray-400 uppercase tracking-wide">Total Pipeline Value</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI cards -->
+      <div class="grid grid-cols-5 gap-4 mb-6">
+        <div class="bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">✉️</span>
+          </div>
+          <p class="text-3xl font-bold text-gray-800" id="md-total-emails">—</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide mt-1">Total Emails</p>
+        </div>
+        <div class="bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">📋</span>
+          </div>
+          <p class="text-3xl font-bold text-gray-800" id="md-total-orders">—</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide mt-1">Total Orders</p>
+        </div>
+        <div class="bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600">✅</span>
+          </div>
+          <p class="text-3xl font-bold text-green-600" id="md-approved">—</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide mt-1">Fully Approved</p>
+        </div>
+        <div class="bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">⏳</span>
+          </div>
+          <p class="text-3xl font-bold text-blue-600" id="md-pending">—</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide mt-1">In Approval</p>
+        </div>
+        <div class="bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center text-red-600">✕</span>
+          </div>
+          <p class="text-3xl font-bold text-red-500" id="md-rejected">—</p>
+          <p class="text-xs text-gray-500 uppercase tracking-wide mt-1">Rejected</p>
+        </div>
+      </div>
+
+      <!-- Approval funnel + email mix -->
+      <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="col-span-2 bg-white rounded-xl border p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide">Approval Funnel</h3>
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span class="font-semibold text-gray-700">Finance Review</span>
+                <span id="funnel-finance-label">0 / 0 approved</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-3"><div id="funnel-finance-bar" class="bg-green-500 h-3 rounded-full transition-all" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span class="font-semibold text-gray-700">Legal Review</span>
+                <span id="funnel-legal-label">0 / 0 approved</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-3"><div id="funnel-legal-bar" class="bg-blue-500 h-3 rounded-full transition-all" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span class="font-semibold text-gray-700">Management Sign-off</span>
+                <span id="funnel-management-label">0 / 0 approved</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-3"><div id="funnel-management-bar" class="bg-amber-500 h-3 rounded-full transition-all" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide">Email Mix</h3>
+          <div class="flex items-center justify-center mb-4">
+            <svg width="120" height="120" viewBox="0 0 120 120" id="md-donut"></svg>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>Orders</span><span id="donut-orders" class="font-semibold">—</span></div>
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Enquiries</span><span id="donut-enquiries" class="font-semibold">—</span></div>
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>Other</span><span id="donut-other" class="font-semibold">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-3">All Orders — Full Approval Pipeline</h2>
+      <div class="bg-white rounded-xl border overflow-hidden shadow-sm mb-8">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b text-left text-xs text-gray-500 uppercase tracking-wide">
+              <th class="px-4 py-3">Reference</th>
+              <th class="px-4 py-3">Vendor</th>
+              <th class="px-4 py-3">Product</th>
+              <th class="px-4 py-3">Value</th>
+              <th class="px-4 py-3">Finance</th>
+              <th class="px-4 py-3">Legal</th>
+              <th class="px-4 py-3">Management</th>
+              <th class="px-4 py-3">Overall</th>
+            </tr>
+          </thead>
+          <tbody id="md-orders-table-body">
+            <tr><td colspan="8" class="text-center py-12 text-gray-400">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="text-lg font-bold text-gray-800 mb-3">Recent Email Activity</h2>
+      <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b text-left text-xs text-gray-500 uppercase tracking-wide">
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Sender</th>
+              <th class="px-4 py-3">Subject</th>
+              <th class="px-4 py-3 w-24">Type</th>
+            </tr>
+          </thead>
+          <tbody id="md-email-table-body">
+            <tr><td colspan="4" class="text-center py-12 text-gray-400">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentFilter = null;
+    let allEmails = [];
+    let allOrders = [];
+    let currentRole = null;
+
+    const ROLE_LABELS = {
+      sales: 'Sales Admin',
+      finance: 'Finance',
+      legal: 'Legal',
+      management: 'Management',
+      md: 'Managing Director',
+    };
+
+    function setRole(role) {
+      currentRole = role;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + role).classList.add('active');
+      document.getElementById('logged-in-badge').textContent = '● ' + ROLE_LABELS[role];
+    }
+
+    function login(role) {
+      sessionStorage.setItem('bm_role', role);
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-content').classList.remove('hidden');
+      setRole(role);
+      loadEmails();
+      loadOrders();
+    }
+
+    function logout() {
+      sessionStorage.removeItem('bm_role');
+      document.getElementById('app-content').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function setFilter(type) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('active-btn', 'bg-gray-800', 'text-white');
+      });
+      const active = document.getElementById('btn-' + (type || 'all'));
+      if (active) active.classList.add('active-btn', 'bg-gray-800', 'text-white');
+      renderTable();
+    }
+
+    function renderTable() {
+      const filtered = currentFilter
+        ? allEmails.filter(e => e.order_type === currentFilter)
+        : allEmails;
+
+      const tbody = document.getElementById('email-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-12 text-gray-400">No emails found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((e, i) => {
+        const dt = e.received_at ? new Date(e.received_at) : null;
+        const dateStr = dt ? dt.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}) : '—';
+        const timeStr = dt ? dt.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+        return `
+          <tr class="border-b hover:bg-gray-50 transition-colors">
+            <td class="px-4 py-3 text-gray-400">${i + 1}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="font-medium text-gray-800">${dateStr}</div>
+              <div class="text-xs text-gray-400">${timeStr}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-gray-800">${esc(e.sender_name || '—')}</div>
+              <div class="text-xs text-gray-400">${esc(e.sender_email || '')}</div>
+            </td>
+            <td class="px-4 py-3 max-w-xs">
+              <a href="${e.gmail_msg_id ? 'https://mail.google.com/mail/u/0/#inbox/' + e.gmail_msg_id : 'https://mail.google.com/mail/u/0/#inbox'}" target="_blank" class="font-medium text-blue-600 hover:underline truncate block" title="${esc(e.subject)}">${esc(e.subject || '(no subject)')}</a>
+              <div class="text-xs text-gray-400 truncate" title="${esc(e.body_preview)}">${esc((e.body_preview || '').slice(0, 80))}</div>
+            </td>
+            <td class="px-4 py-3">
+              <span class="badge-${e.order_type} px-2 py-1 rounded-full text-xs font-semibold">${e.order_type}</span>
+            </td>
+            <td class="px-4 py-3 text-xs text-gray-500 max-w-xs">
+              <span title="${esc(e.classification_reason)}">${esc((e.classification_reason || '').slice(0, 100))}</span>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById('orders-table-body');
+      if (!allOrders.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400">No order tickets yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allOrders.map(o => `
+        <tr class="border-b hover:bg-gray-50 transition-colors">
+          <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-800">${esc(o.reference_id)}</td>
+          <td class="px-4 py-3">
+            <div class="font-medium text-gray-800">${esc(o.vendor_name || '—')}</div>
+            <div class="text-xs text-gray-400">${esc(o.vendor_email || '')}</div>
+          </td>
+          <td class="px-4 py-3">${esc(o.product || '—')}</td>
+          <td class="px-4 py-3">${o.quantity ?? '—'}</td>
+          <td class="px-4 py-3">${o.price != null ? '$' + o.price.toLocaleString() : '—'}</td>
+          <td class="px-4 py-3">${esc(o.requested_delivery_date || '—')}</td>
+          <td class="px-4 py-3"><span class="badge-${o.overall_status === 'Approved' ? 'Approved' : o.overall_status === 'Rejected' ? 'Rejected' : 'Pending'} px-2 py-1 rounded-full text-xs font-semibold">${esc(o.overall_status)}</span></td>
+          <td class="px-4 py-3 text-xs">${o.auto_reply_sent === 'Yes' ? '✅ Sent' : '—'}</td>
+        </tr>`).join('');
+    }
+
+    function renderApprovalQueue(channel) {
+      const container = document.getElementById('approval-' + channel);
+      // Management waits until both finance and legal are approved
+      let queue = allOrders.filter(o => o[channel + '_status'] === 'Pending');
+      if (channel === 'management') {
+        queue = queue.filter(o => o.finance_status === 'Approved' && o.legal_status === 'Approved');
+      }
+
+      if (!queue.length) {
+        container.innerHTML = '<div class="bg-white rounded-lg border p-8 text-center text-gray-400">No orders pending review.</div>';
+        return;
+      }
+
+      container.innerHTML = queue.map(o => `
+        <div class="bg-white rounded-lg border p-5">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <p class="font-mono text-xs font-semibold text-gray-500">${esc(o.reference_id)}</p>
+              <p class="text-lg font-bold text-gray-800">${esc(o.vendor_name || '—')}</p>
+              <p class="text-sm text-gray-500">${esc(o.product || 'Product not specified')} ${o.quantity ? '· Qty: ' + o.quantity : ''} ${o.price != null ? '· $' + o.price.toLocaleString() : ''}</p>
+              ${o.requested_delivery_date ? `<p class="text-xs text-gray-400 mt-1">Requested delivery: ${esc(o.requested_delivery_date)}</p>` : ''}
+            </div>
+            <div class="flex gap-2 text-xs">
+              <span class="badge-${o.finance_status} px-2 py-1 rounded-full font-semibold">Finance: ${o.finance_status}</span>
+              <span class="badge-${o.legal_status} px-2 py-1 rounded-full font-semibold">Legal: ${o.legal_status}</span>
+              <span class="badge-${o.management_status} px-2 py-1 rounded-full font-semibold">Mgmt: ${o.management_status}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 mt-3 pt-3 border-t">
+            <input type="text" placeholder="Optional note..." id="note-${channel}-${o.id}" class="flex-1 text-sm border rounded px-3 py-1.5" />
+            <button onclick="approveOrder(${o.id}, '${channel}', 'Approved')" class="bg-green-600 text-white text-sm px-4 py-1.5 rounded hover:bg-green-700">Approve</button>
+            <button onclick="approveOrder(${o.id}, '${channel}', 'Rejected')" class="bg-red-600 text-white text-sm px-4 py-1.5 rounded hover:bg-red-700">Reject</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function approveOrder(orderId, channel, status) {
+      const noteInput = document.getElementById(`note-${channel}-${orderId}`);
+      const note = noteInput ? noteInput.value : '';
+      await fetch(`/api/orders/${orderId}/approve/${channel}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, note }),
+      });
+      await loadOrders();
+    }
+
+    function renderManagementStats() {
+      document.getElementById('mgmt-total').textContent = allOrders.length;
+      document.getElementById('mgmt-approved').textContent = allOrders.filter(o => o.overall_status === 'Approved').length;
+      document.getElementById('mgmt-pending').textContent = allOrders.filter(o => o.overall_status === 'Pending Approval').length;
+      document.getElementById('mgmt-rejected').textContent = allOrders.filter(o => o.overall_status === 'Rejected').length;
+    }
+
+    function renderDonut(svgEl, segments) {
+      // segments: [{value, color}]
+      const total = segments.reduce((s, x) => s + x.value, 0);
+      const r = 50, cx = 60, cy = 60, stroke = 18;
+      const circumference = 2 * Math.PI * r;
+      let offset = 0;
+      let html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f3f4f6" stroke-width="${stroke}"/>`;
+      if (total > 0) {
+        segments.forEach(seg => {
+          if (seg.value <= 0) return;
+          const fraction = seg.value / total;
+          const dash = fraction * circumference;
+          html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${seg.color}" stroke-width="${stroke}"
+            stroke-dasharray="${dash} ${circumference - dash}" stroke-dashoffset="${-offset}"
+            transform="rotate(-90 ${cx} ${cy})" />`;
+          offset += dash;
+        });
+      }
+      html += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" fill="#1f2937">${total}</text>`;
+      svgEl.innerHTML = html;
+    }
+
+    function renderMDPanel() {
+      document.getElementById('md-total-emails').textContent = allEmails.length;
+      document.getElementById('md-total-orders').textContent = allOrders.length;
+      document.getElementById('md-approved').textContent = allOrders.filter(o => o.overall_status === 'Approved').length;
+      document.getElementById('md-pending').textContent = allOrders.filter(o => o.overall_status === 'Pending Approval').length;
+      document.getElementById('md-rejected').textContent = allOrders.filter(o => o.overall_status === 'Rejected').length;
+
+      // Executive header
+      const pipelineValue = allOrders.reduce((sum, o) => sum + (o.price || 0), 0);
+      document.getElementById('md-pipeline-value').textContent = '$' + pipelineValue.toLocaleString();
+      const approvedCount = allOrders.filter(o => o.overall_status === 'Approved').length;
+      document.getElementById('md-summary-line').textContent =
+        `${allOrders.length} order${allOrders.length === 1 ? '' : 's'} tracked · ${approvedCount} fully approved · ${allEmails.length} emails processed`;
+
+      // Approval funnel
+      ['finance', 'legal', 'management'].forEach(channel => {
+        const total = allOrders.length;
+        const approved = allOrders.filter(o => o[channel + '_status'] === 'Approved').length;
+        const pct = total ? Math.round((approved / total) * 100) : 0;
+        document.getElementById(`funnel-${channel}-bar`).style.width = pct + '%';
+        document.getElementById(`funnel-${channel}-label`).textContent = `${approved} / ${total} approved`;
+      });
+
+      // Email mix donut
+      const orderCount = allEmails.filter(e => e.order_type === 'Order').length;
+      const enquiryCount = allEmails.filter(e => e.order_type === 'Enquiry').length;
+      const otherCount = allEmails.filter(e => e.order_type === 'Other').length;
+      renderDonut(document.getElementById('md-donut'), [
+        { value: orderCount, color: '#22c55e' },
+        { value: enquiryCount, color: '#3b82f6' },
+        { value: otherCount, color: '#d1d5db' },
+      ]);
+      document.getElementById('donut-orders').textContent = orderCount;
+      document.getElementById('donut-enquiries').textContent = enquiryCount;
+      document.getElementById('donut-other').textContent = otherCount;
+
+      const ordersBody = document.getElementById('md-orders-table-body');
+      if (!allOrders.length) {
+        ordersBody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400">No orders yet.</td></tr>';
+      } else {
+        ordersBody.innerHTML = allOrders.map(o => `
+          <tr class="border-b hover:bg-gray-50 transition-colors">
+            <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-800">${esc(o.reference_id)}</td>
+            <td class="px-4 py-3">${esc(o.vendor_name || '—')}</td>
+            <td class="px-4 py-3">${esc(o.product || '—')}</td>
+            <td class="px-4 py-3">${o.price != null ? '$' + o.price.toLocaleString() : '—'}</td>
+            <td class="px-4 py-3"><span class="badge-${o.finance_status} px-2 py-1 rounded-full text-xs font-semibold">${o.finance_status}</span></td>
+            <td class="px-4 py-3"><span class="badge-${o.legal_status} px-2 py-1 rounded-full text-xs font-semibold">${o.legal_status}</span></td>
+            <td class="px-4 py-3"><span class="badge-${o.management_status} px-2 py-1 rounded-full text-xs font-semibold">${o.management_status}</span></td>
+            <td class="px-4 py-3"><span class="badge-${o.overall_status === 'Approved' ? 'Approved' : o.overall_status === 'Rejected' ? 'Rejected' : 'Pending'} px-2 py-1 rounded-full text-xs font-semibold">${esc(o.overall_status)}</span></td>
+          </tr>`).join('');
+      }
+
+      const emailBody = document.getElementById('md-email-table-body');
+      if (!allEmails.length) {
+        emailBody.innerHTML = '<tr><td colspan="4" class="text-center py-12 text-gray-400">No emails yet.</td></tr>';
+      } else {
+        emailBody.innerHTML = allEmails.slice(0, 20).map(e => {
+          const dt = e.received_at ? new Date(e.received_at) : null;
+          const dateStr = dt ? dt.toLocaleDateString('en-GB', {day:'2-digit',month:'short'}) + ' ' + dt.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : '—';
+          return `
+            <tr class="border-b hover:bg-gray-50 transition-colors">
+              <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">${dateStr}</td>
+              <td class="px-4 py-3">${esc(e.sender_name || '—')}</td>
+              <td class="px-4 py-3 max-w-xs truncate">${esc(e.subject || '(no subject)')}</td>
+              <td class="px-4 py-3"><span class="badge-${e.order_type} px-2 py-1 rounded-full text-xs font-semibold">${e.order_type}</span></td>
+            </tr>`;
+        }).join('');
+      }
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function loadEmails() {
+      try {
+        const res = await fetch('/api/emails');
+        allEmails = await res.json();
+        document.getElementById('stat-total').textContent = allEmails.length;
+        document.getElementById('stat-orders').textContent = allEmails.filter(e=>e.order_type==='Order').length;
+        document.getElementById('stat-enquiries').textContent = allEmails.filter(e=>e.order_type==='Enquiry').length;
+        document.getElementById('stat-other').textContent = allEmails.filter(e=>e.order_type==='Other').length;
+        document.getElementById('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        renderTable();
+        renderMDPanel();
+      } catch (err) {
+        document.getElementById('email-table-body').innerHTML =
+          '<tr><td colspan="6" class="text-center py-12 text-red-400">Failed to load emails. Is the server running?</td></tr>';
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch('/api/orders');
+        allOrders = await res.json();
+        renderOrdersTable();
+        renderApprovalQueue('finance');
+        renderApprovalQueue('legal');
+        renderApprovalQueue('management');
+        renderManagementStats();
+        renderMDPanel();
+      } catch (err) {
+        console.error('Failed to load orders', err);
+      }
+    }
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const badge = document.getElementById('auth-badge');
+        if (data.authenticated) {
+          badge.textContent = '● Connected';
+          badge.className = 'text-xs px-2 py-1 rounded-full bg-green-100 text-green-700';
+        } else {
+          badge.textContent = '● Not configured — check .env';
+          badge.className = 'text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-700';
+        }
+      } catch {}
+    }
+
+    document.getElementById('print-date').textContent = 'Generated: ' + new Date().toLocaleString();
+
+    const savedRole = sessionStorage.getItem('bm_role');
+    if (savedRole) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-content').classList.remove('hidden');
+      setRole(savedRole);
+    }
+
+    checkAuth();
+    loadEmails();
+    loadOrders();
+    setInterval(() => { loadEmails(); loadOrders(); }, 60000);
+  </script>
+
+  <!-- Print footer -->
+  <div class="print-footer">
+    Bull Machines &mdash; Confidential &mdash; Generated on <span id="footer-date"></span>
+  </div>
+  <script>
+    document.getElementById('footer-date').textContent = new Date().toLocaleString();
+  </script>
+
+  </div> <!-- /app-content -->
+</body>
+</html>
