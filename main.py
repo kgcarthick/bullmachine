@@ -10,7 +10,7 @@ from sqlalchemy import desc
 
 from db import Email, Order, SessionLocal, init_db
 from graph_client import is_authenticated
-from poller import poll_loop
+from poller import poll_loop, sync_emails
 
 
 @asynccontextmanager
@@ -82,6 +82,12 @@ def get_email(email_id: str):
 @app.get("/api/status")
 def status():
     return {"authenticated": is_authenticated()}
+
+
+@app.post("/api/sync")
+def manual_sync():
+    sync_emails()
+    return {"ok": True}
 
 
 def _serialize_order(o: Order) -> dict:
