@@ -1,12 +1,20 @@
 import os
 from datetime import datetime
-from sqlalchemy import create_engine, Column, String, Text, DateTime, Numeric, Integer, ForeignKey
-from sqlalchemy.orm import DeclarativeBase, sessionmaker, relationship
+from sqlalchemy import create_engine, Column, String, Text, DateTime, Integer
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from dotenv import load_dotenv
 
 load_dotenv(encoding="utf-8-sig")
 
-engine = create_engine(os.getenv("DATABASE_URL"))
+# Use ATLAS database (shared database) instead of mail2base database
+pg_host = os.getenv("PG_HOST", "localhost")
+pg_port = os.getenv("PG_PORT", "5432")
+pg_user = os.getenv("PG_USER", "postgres")
+pg_password = os.getenv("PG_PASSWORD", "")
+pg_database = "atlas"  # Use ATLAS database, not mail2base
+
+database_url = f"postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_database}"
+engine = create_engine(database_url)
 SessionLocal = sessionmaker(bind=engine)
 
 
@@ -18,45 +26,25 @@ class Email(Base):
     __tablename__ = "emails"
 
     id = Column(String, primary_key=True)
-    gmail_msg_id = Column(String, nullable=True)
-    sender_name = Column(Text)
-    sender_email = Column(Text)
+    sender = Column(String)  # Maps to sender_name
+    sender_email = Column(String)
     subject = Column(Text)
-    received_at = Column(DateTime)
-    body_preview = Column(Text)
-    order_type = Column(String(20))
-    classification_reason = Column(Text)
+    date_time = Column(DateTime)  # Maps to received_at
+    preview = Column(Text)  # Maps to body_preview
+    type = Column(String(50), default="Other")  # Maps to order_type
+    reason = Column(Text, default="")  # Maps to classification_reason
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
-class Order(Base):
-    __tablename__ = "orders"
+class MailSyncState(Base):
+    """Tracks the highest IMAP UID already synced per mailbox, so polling can
+    fetch strictly-new mail (`UID > last_uid`) instead of only ever looking at
+    the newest N messages and silently never backfilling older history."""
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    reference_id = Column(String(30), unique=True)  # TRK-2026-001
-    email_id = Column(String, ForeignKey("emails.id"))
+    __tablename__ = "mail_sync_state"
 
-    vendor_name = Column(Text)
-    vendor_email = Column(Text)
-    product = Column(Text)
-    quantity = Column(Integer, nullable=True)
-    price = Column(Numeric, nullable=True)
-    requested_delivery_date = Column(Text, nullable=True)
-
-    # Approval workflow
-    finance_status = Column(String(20), default="Pending")   # Pending / Approved / Rejected
-    finance_note = Column(Text, nullable=True)
-    legal_status = Column(String(20), default="Pending")
-    legal_note = Column(Text, nullable=True)
-    management_status = Column(String(20), default="Pending")
-    management_note = Column(Text, nullable=True)
-
-    overall_status = Column(String(20), default="Pending Approval")
-
-    auto_reply_sent = Column(String(10), default="No")
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    email = relationship("Email")
+    mailbox = Column(String, primary_key=True)
+    last_uid = Column(Integer, default=0)
 
 
 def init_db():
